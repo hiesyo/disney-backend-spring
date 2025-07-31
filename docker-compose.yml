@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # Spring Boot Backend (ホットリロード対応)
+  backend:
+    build: .
+    container_name: disney-backend-spring
+    ports:
+      - "8080:8080"
+      - "5005:5005"  # デバッグポート
+    volumes:
+      # ソースコードをマウント（ホットリロード用）
+      - ./src:/app/src:cached
+      - ./pom.xml:/app/pom.xml:cached
+      # Mavenキャッシュの永続化
+      - maven-cache:/root/.m2
+      # ビルド結果の永続化
+      - ./target:/app/target:cached
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DEVTOOLS_RESTART_ENABLED=true
+      - SPRING_DEVTOOLS_LIVERELOAD_ENABLED=true
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/disney_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=disney_user
+      - SPRING_DATASOURCE_PASSWORD=disney_pass
+    depends_on:
+      - mysql
+    networks:
+      - disney-network
+    restart: unless-stopped
+    # ホットリロード用の追加設定
+    stdin_open: true
+    tty: true
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: disney-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: disney_db
+      MYSQL_USER: disney_user
+      MYSQL_PASSWORD: disney_pass
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - disney-network
+    restart: unless-stopped
+
+  # phpMyAdmin (データベース管理)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: disney-phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: disney_user
+      PMA_PASSWORD: disney_pass
+    depends_on:
+      - mysql
+    networks:
+      - disney-network
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+    driver: local
+  maven-cache:
+    driver: local
+
+networks:
+  disney-network:
+    driver: bridge

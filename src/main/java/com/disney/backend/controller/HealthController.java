@@ -13,7 +13,7 @@ public class HealthController {
     @GetMapping("/health")
     public Map<String, Object> health() {
         return Map.of(
-            "statusdsakjdakljda", "OK",
+            "3333", "OK",
             "timestamp", LocalDateTime.now(),
             "service", "Disney Backend Spring",
             "version", "1.0.0"
